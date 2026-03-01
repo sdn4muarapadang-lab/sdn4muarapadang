@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDN 4 MUARA PADANG - Website Resmi Sekolah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        
+        /* State Management Classes */
+        .admin-only { display: none !important; }
+        body.logged-in .admin-only { display: block !important; }
+        body.logged-in #login-btn-nav { display: none !important; }
+        
+        /* Layout Fixes */
+        #hero-section { 
+            background-size: cover; 
+            background-position: center; 
+            transition: background-image 0.5s ease-in-out; 
+            background-color: #1e3a8a; 
+        }
+        .card-admin { background: white; padding: 1.5rem; border-radius: 1.5rem; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        
+        #login-modal { transition: opacity 0.3s ease; }
+        #login-modal.hidden { display: none; opacity: 0; }
+        #login-modal:not(.hidden) { display: flex; opacity: 1; }
+
+        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; cursor: pointer; width: 100%; }
+        .file-input-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Top Bar -->
+    <div class="bg-blue-950 text-white text-[10px] md:text-xs py-2 px-4 flex justify-between items-center border-b border-blue-800">
+        <div class="flex items-center space-x-4">
+            <span><i class="fas fa-database mr-1 text-blue-400"></i> Mode: <span class="text-emerald-400 font-bold">Penyimpanan Lokal Aktif</span></span>
+        </div>
+        <div id="auth-controls">
+            <button onclick="openLogin()" id="login-btn-nav" class="bg-blue-800 px-4 py-1 rounded-full hover:bg-blue-700 transition font-black uppercase tracking-tighter">Login Admin</button>
+            <div id="admin-info" class="admin-only flex items-center space-x-4">
+                <span class="flex items-center text-emerald-400 font-bold uppercase text-[9px]">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full mr-2 animate-ping"></span>
+                    Sesi Admin Aktif
+                </span>
+                <button onclick="handleLogout()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-md font-black uppercase text-[10px] transition shadow-lg">
+                    <i class="fas fa-sign-out-alt mr-1"></i> Keluar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="bg-blue-900 text-white sticky top-0 z-50 shadow-xl border-b border-blue-700">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white p-1 rounded-lg shadow-inner">
+                    <img id="display-logo" src="" class="h-10 w-10 object-contain" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/9/9c/Logo_Tut_Wuri_Handayani.png'">
+                </div>
+                <div>
+                    <h1 class="font-black text-xl uppercase leading-none tracking-tight" id="nav-school-name">SDN 4 MP</h1>
+                    <span class="text-[9px] text-blue-300 font-bold uppercase tracking-widest">Portal Resmi Sekolah</span>
+                </div>
+            </div>
+            <ul class="hidden lg:flex space-x-8 text-[11px] font-bold uppercase tracking-widest">
+                <li><a href="#beranda" class="hover:text-yellow-400 transition">Beranda</a></li>
+                <li><a href="#profil" class="hover:text-yellow-400 transition">Profil</a></li>
+                <li><a href="#sambutan" class="hover:text-yellow-400 transition">Sambutan</a></li>
+                <li><a href="#galeri" class="hover:text-yellow-400 transition">Galeri</a></li>
+                <li><a href="#guru" class="hover:text-yellow-400 transition">Guru</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- ADMIN PANEL -->
+    <section id="admin-panel" class="admin-only py-12 bg-blue-100 border-b-4 border-blue-300 shadow-inner">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between mb-8 border-b border-blue-200 pb-4">
+                <div>
+                    <h2 class="text-2xl font-black text-blue-900 uppercase tracking-tighter">Panel Konten</h2>
+                    <p class="text-[10px] font-bold text-blue-600 uppercase mt-1 italic">*Klik 'Simpan Semua' setelah mengedit teks. Gambar otomatis tersimpan saat diunggah.</p>
+                </div>
+                <button onclick="saveAll()" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-black text-xs uppercase shadow-md hover:bg-blue-700 transition">
+                    <i class="fas fa-save mr-2"></i> Simpan Semua Perubahan
+                </button>
+            </div>
+
+            <div class="grid lg:grid-cols-4 gap-6">
+                <!-- Media & Name -->
+                <div class="card-admin">
+                    <h3 class="font-black text-[10px] text-gray-400 uppercase mb-4 tracking-widest flex items-center">
+                        <i class="fas fa-camera-retro mr-2 text-blue-500"></i> Media & Nama
+                    </h3>
+                    <div class="space-y-4">
+                        <input type="text" id="edit-name" class="w-full border-2 p-2 rounded-xl text-xs outline-none mb-2" placeholder="Nama Sekolah">
+                        <div class="file-input-wrapper">
+                            <button class="w-full bg-blue-50 text-blue-700 py-3 rounded-xl text-[9px] font-black uppercase border border-blue-200">
+                                <i class="fas fa-upload mr-1"></i> Unggah Logo
+                            </button>
+                            <input type="file" accept="image/*" onchange="handleFileUpload(event, 'logo')">
+                        </div>
+                        <div class="file-input-wrapper">
+                            <button class="w-full bg-blue-900 text-white py-3 rounded-xl text-[9px] font-black uppercase shadow-sm">
+                                <i class="fas fa-image mr-1"></i> Unggah Banner
+                            </button>
+                            <input type="file" accept="image/*" onchange="handleFileUpload(event, 'hero')">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visi Misi -->
+                <div class="card-admin">
+                    <h3 class="font-black text-[10px] text-gray-400 uppercase mb-4 tracking-widest flex items-center">
+                        <i class="fas fa-bullseye mr-2 text-purple-500"></i> Visi & Misi
+                    </h3>
+                    <div class="space-y-4">
+                        <textarea id="edit-visi" class="w-full border-2 p-2 rounded-xl text-xs h-16 focus:border-purple-400 outline-none" placeholder="Visi"></textarea>
+                        <textarea id="edit-misi" class="w-full border-2 p-2 rounded-xl text-xs h-24 focus:border-purple-400 outline-none" placeholder="Misi"></textarea>
+                    </div>
+                </div>
+
+                <!-- Sambutan -->
+                <div class="card-admin">
+                    <h3 class="font-black text-[10px] text-gray-400 uppercase mb-4 tracking-widest flex items-center">
+                        <i class="fas fa-user-tie mr-2 text-amber-500"></i> Kepala Sekolah
+                    </h3>
+                    <div class="space-y-3">
+                        <input type="text" id="edit-kepsek-name" class="w-full border-2 p-2 rounded-xl text-xs outline-none" placeholder="Nama">
+                        <textarea id="edit-kepsek-msg" class="w-full border-2 p-2 rounded-xl text-xs h-16 outline-none" placeholder="Pesan"></textarea>
+                        <div class="file-input-wrapper">
+                            <button class="w-full bg-amber-50 text-amber-700 py-2 rounded-xl text-[9px] font-black uppercase border border-amber-200">
+                                <i class="fas fa-portrait mr-1"></i> Ganti Foto
+                            </button>
+                            <input type="file" accept="image/*" onchange="handleFileUpload(event, 'kepsekPhoto')">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats & Guru -->
+                <div class="card-admin">
+                    <h3 class="font-black text-[10px] text-gray-400 uppercase mb-4 tracking-widest flex items-center">
+                        <i class="fas fa-users mr-2 text-emerald-500"></i> Siswa & Guru
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" id="edit-male" class="border-2 p-2 rounded-xl text-xs" placeholder="L">
+                            <input type="number" id="edit-female" class="border-2 p-2 rounded-xl text-xs" placeholder="P">
+                        </div>
+                        <div class="flex gap-1">
+                            <input type="text" id="new-teacher-name" class="flex-1 border-2 p-2 rounded-xl text-xs" placeholder="Tambah Guru">
+                            <button onclick="addTeacher()" class="bg-emerald-600 text-white px-3 rounded-xl font-bold">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Konten Visual -->
+    <header id="beranda" class="h-[550px] flex items-center text-center text-white relative overflow-hidden">
+        <div id="hero-section" class="absolute inset-0 z-0 after:content-[''] after:absolute after:inset-0 after:bg-blue-950/75 transition-all duration-1000"></div>
+        <div class="container mx-auto relative z-10 px-4">
+            <span class="bg-yellow-400 text-blue-950 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-6 inline-block">Website Resmi Sekolah</span>
+            <h2 class="text-5xl md:text-7xl font-black mb-6 uppercase tracking-tighter leading-none" id="display-name">SDN 4 Muara Padang</h2>
+            <p class="text-lg opacity-90 max-w-3xl mx-auto font-light" id="display-slogan">Cerdas, Berakhlak Mulia, Terampil dan Kompetitif</p>
+        </div>
+    </header>
+
+    <!-- Stats Bar -->
+    <div class="container mx-auto px-4 -mt-16 relative z-30">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white p-6 rounded-3xl shadow-xl text-center border-b-4 border-blue-600"><h3 class="text-3xl font-black" id="display-male-count">0</h3><p class="text-[9px] uppercase font-bold text-gray-400">Laki-laki</p></div>
+            <div class="bg-white p-6 rounded-3xl shadow-xl text-center border-b-4 border-pink-500"><h3 class="text-3xl font-black" id="display-female-count">0</h3><p class="text-[9px] uppercase font-bold text-gray-400">Perempuan</p></div>
+            <div class="bg-white p-6 rounded-3xl shadow-xl text-center border-b-4 border-yellow-500"><h3 class="text-3xl font-black" id="display-total-count">0</h3><p class="text-[9px] uppercase font-bold text-gray-400">Total Siswa</p></div>
+            <div class="bg-blue-900 p-6 rounded-3xl shadow-xl text-center border-b-4 border-blue-400 text-white"><h3 class="text-3xl font-black" id="display-teacher-count">0</h3><p class="text-[9px] uppercase font-bold text-blue-300">Guru & Staf</p></div>
+        </div>
+    </div>
+
+    <!-- Profil -->
+    <section id="profil" class="py-20 bg-white">
+        <div class="container mx-auto px-4 max-w-4xl grid md:grid-cols-2 gap-8">
+            <div class="bg-blue-50 p-10 rounded-[2rem] border border-blue-100">
+                <h3 class="text-xl font-black text-blue-900 mb-4 uppercase flex items-center"><i class="fas fa-eye mr-3 text-blue-400"></i>Visi</h3>
+                <p id="display-visi" class="text-gray-700 italic"></p>
+            </div>
+            <div class="bg-blue-50 p-10 rounded-[2rem] border border-blue-100">
+                <h3 class="text-xl font-black text-blue-900 mb-4 uppercase flex items-center"><i class="fas fa-tasks mr-3 text-blue-400"></i>Misi</h3>
+                <p id="display-misi" class="text-gray-700 whitespace-pre-line text-sm"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sambutan -->
+    <section id="sambutan" class="py-20 bg-blue-900 text-white">
+        <div class="container mx-auto px-4 max-w-5xl flex flex-col md:flex-row items-center gap-12">
+            <img id="display-kepsek-photo" src="" class="w-64 h-80 object-cover rounded-[3rem] border-8 border-blue-800 shadow-2xl bg-blue-800">
+            <div class="flex-1">
+                <i class="fas fa-quote-left text-4xl text-blue-400 mb-4 opacity-50"></i>
+                <p id="display-kepsek-msg" class="text-xl italic mb-6 font-light leading-relaxed"></p>
+                <h4 id="display-kepsek-name" class="text-2xl font-black uppercase"></h4>
+                <p class="text-blue-300 text-xs font-bold uppercase tracking-widest">Kepala Sekolah SDN 4 Muara Padang</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Galeri -->
+    <section id="galeri" class="py-20 bg-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-3xl font-black text-blue-950 uppercase mb-4">Galeri Kegiatan</h2>
+            <div class="w-20 h-1 bg-blue-600 mx-auto mb-12"></div>
+            <div id="gallery-container" class="grid grid-cols-2 md:grid-cols-4 gap-6"></div>
+            <div class="admin-only mt-10">
+                <div class="file-input-wrapper max-w-xs mx-auto">
+                    <button class="bg-purple-600 text-white px-10 py-4 rounded-full text-xs font-black uppercase shadow-lg hover:bg-purple-700 transition w-full">
+                        <i class="fas fa-plus-circle mr-2"></i> Tambah Foto Galeri
+                    </button>
+                    <input type="file" accept="image/*" onchange="addGalleryImage(event)">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Guru -->
+    <section id="guru" class="py-20 bg-gray-50 border-t">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-3xl font-black text-blue-950 uppercase mb-10">Daftar Pendidik</h2>
+            <div id="teachers-container" class="flex flex-wrap justify-center gap-3"></div>
+        </div>
+    </section>
+
+    <footer class="bg-blue-950 text-white py-12 text-center border-t border-blue-900">
+        <div class="mb-6 opacity-30">
+            <img src="" id="footer-logo" class="h-8 mx-auto grayscale invert" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/9/9c/Logo_Tut_Wuri_Handayani.png'">
+        </div>
+        <p class="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">&copy; 2024 Portal Digital SDN 4 Muara Padang</p>
+    </footer>
+
+    <!-- LOGIN MODAL -->
+    <div id="login-modal" class="fixed inset-0 bg-blue-950/95 z-[100] hidden items-center justify-center p-6 backdrop-blur-md">
+        <div class="bg-white rounded-[3rem] w-full max-w-sm p-12 shadow-2xl">
+            <div class="text-center mb-10">
+                <h3 class="text-2xl font-black uppercase tracking-tighter text-blue-950 leading-none">Akses Admin</h3>
+                <p class="text-[9px] font-bold text-gray-400 uppercase mt-3 tracking-widest">Portal SDN 4 Muara Padang</p>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="username" class="w-full bg-gray-50 border-2 border-gray-100 p-4 rounded-2xl text-sm outline-none" placeholder="Email Admin">
+                <input type="password" id="password" class="w-full bg-gray-50 border-2 border-gray-100 p-4 rounded-2xl text-sm outline-none" placeholder="Password">
+                <button onclick="processAuth()" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black uppercase tracking-widest hover:bg-blue-700 transition shadow-xl">Masuk</button>
+            </div>
+            <div class="mt-8 text-center"><button onclick="closeLogin()" class="text-gray-400 text-[10px] uppercase font-black hover:text-blue-600 transition">Batal</button></div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = "sdn4_website_data";
+        const ADMIN_USER = "sdn4muarapadang@gmail.com";
+        const ADMIN_PASS = "@Sdn4muarapadang";
+
+        let siteData = {};
+
+        // 1. DATA INITIALIZATION
+        function initData() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                siteData = JSON.parse(savedData);
+                // Pastikan array sentiasa wujud
+                if (!siteData.teachers) siteData.teachers = [];
+                if (!siteData.gallery) siteData.gallery = [];
+            } else {
+                siteData = {
+                    name: "SDN 4 Muara Padang",
+                    slogan: "Cerdas, Berakhlak Mulia, Terampil dan Kompetitif",
+                    visi: "Mewujudkan generasi yang religius, cerdas, mandiri, dan berwawasan lingkungan.",
+                    misi: "1. Meningkatkan kualitas PBM.\n2. Menanamkan nilai luhur budi pekerti.\n3. Mengembangkan bakat siswa.",
+                    maleStudents: 155,
+                    femaleStudents: 142,
+                    logo: "https://upload.wikimedia.org/wikipedia/commons/9/9c/Logo_Tut_Wuri_Handayani.png",
+                    hero: "https://images.unsplash.com/photo-1523050853063-bd388f9c7d13?w=1200",
+                    kepsekName: "Nama Kepala Sekolah",
+                    kepsekMsg: "Selamat datang di Portal Digital Resmi SDN 4 Muara Padang. Kami berkomitmen memberikan pendidikan terbaik bagi putra-putri bangsa.",
+                    kepsekPhoto: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500",
+                    teachers: ["Kepala Sekolah", "Guru Kelas 1", "Guru Kelas 2"],
+                    gallery: []
+                };
+                saveToStorage();
+            }
+            renderUI();
+        }
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(siteData));
+            renderUI();
+        }
+
+        // 2. UI RENDERING
+        function renderUI() {
+            const d = siteData;
+            
+            // Text Elements
+            document.querySelectorAll('#display-name, #nav-school-name').forEach(el => el.innerText = d.name || "SDN 4");
+            if (document.getElementById('display-slogan')) document.getElementById('display-slogan').innerText = d.slogan || "";
+            if (document.getElementById('display-male-count')) document.getElementById('display-male-count').innerText = d.maleStudents || 0;
+            if (document.getElementById('display-female-count')) document.getElementById('display-female-count').innerText = d.femaleStudents || 0;
+            if (document.getElementById('display-total-count')) document.getElementById('display-total-count').innerText = (parseInt(d.maleStudents || 0) + parseInt(d.femaleStudents || 0));
+            if (document.getElementById('display-visi')) document.getElementById('display-visi').innerText = d.visi || "";
+            if (document.getElementById('display-misi')) document.getElementById('display-misi').innerText = d.misi || "";
+            if (document.getElementById('display-kepsek-name')) document.getElementById('display-kepsek-name').innerText = d.kepsekName || "";
+            if (document.getElementById('display-kepsek-msg')) document.getElementById('display-kepsek-msg').innerText = d.kepsekMsg || "";
+            
+            const teacherCount = (d.teachers && d.teachers.length) ? d.teachers.length : 0;
+            if (document.getElementById('display-teacher-count')) document.getElementById('display-teacher-count').innerText = teacherCount;
+            
+            // Image Elements
+            if (document.getElementById('display-logo')) document.getElementById('display-logo').src = d.logo || "";
+            if (document.getElementById('footer-logo')) document.getElementById('footer-logo').src = d.logo || "";
+            if (document.getElementById('display-kepsek-photo')) document.getElementById('display-kepsek-photo').src = d.kepsekPhoto || "";
+            if (document.getElementById('hero-section')) document.getElementById('hero-section').style.backgroundImage = `url('${d.hero || ""}')`;
+
+            const isAdmin = document.body.classList.contains('logged-in');
+
+            // Guru List rendering dengan semakan null
+            const teachersArr = d.teachers || [];
+            if (document.getElementById('teachers-container')) {
+                document.getElementById('teachers-container').innerHTML = teachersArr.map((name, idx) => `
+                    <div class="bg-white px-5 py-3 rounded-2xl shadow-sm border border-gray-100 text-[11px] font-black uppercase tracking-tighter flex items-center gap-3">
+                        <span class="w-2 h-2 bg-blue-500 rounded-full"></span> ${name}
+                        ${isAdmin ? `<button onclick="deleteTeacher(${idx})" class="text-red-400 hover:text-red-600 ml-2"><i class="fas fa-times-circle"></i></button>` : ''}
+                    </div>`).join('');
+            }
+
+            // Galeri List rendering dengan semakan null
+            const galleryArr = d.gallery || [];
+            if (document.getElementById('gallery-container')) {
+                document.getElementById('gallery-container').innerHTML = galleryArr.map((img, idx) => `
+                    <div class="relative aspect-square rounded-[2rem] overflow-hidden border-4 border-white shadow-lg group">
+                        <img src="${img}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110">
+                        ${isAdmin ? `<button onclick="deleteGallery(${idx})" class="absolute top-4 right-4 bg-red-600 text-white w-10 h-10 rounded-full flex items-center justify-center hover:bg-red-700 shadow-xl"><i class="fas fa-trash-alt"></i></button>` : ''}
+                    </div>`).join('');
+            }
+
+            // Sync Admin Inputs
+            if(isAdmin) {
+                if (document.getElementById('edit-name')) document.getElementById('edit-name').value = d.name || "";
+                if (document.getElementById('edit-male')) document.getElementById('edit-male').value = d.maleStudents || 0;
+                if (document.getElementById('edit-female')) document.getElementById('edit-female').value = d.femaleStudents || 0;
+                if (document.getElementById('edit-kepsek-name')) document.getElementById('edit-kepsek-name').value = d.kepsekName || "";
+                if (document.getElementById('edit-kepsek-msg')) document.getElementById('edit-kepsek-msg').value = d.kepsekMsg || "";
+                if (document.getElementById('edit-visi')) document.getElementById('edit-visi').value = d.visi || "";
+                if (document.getElementById('edit-misi')) document.getElementById('edit-misi').value = d.misi || "";
+            }
+        }
+
+        // 3. ADMIN ACTIONS
+        window.saveAll = () => {
+            siteData.name = document.getElementById('edit-name').value;
+            siteData.maleStudents = document.getElementById('edit-male').value;
+            siteData.femaleStudents = document.getElementById('edit-female').value;
+            siteData.kepsekName = document.getElementById('edit-kepsek-name').value;
+            siteData.kepsekMsg = document.getElementById('edit-kepsek-msg').value;
+            siteData.visi = document.getElementById('edit-visi').value;
+            siteData.misi = document.getElementById('edit-misi').value;
+            saveToStorage();
+            alert("✅ Data berhasil disimpan!");
+        };
+
+        window.addTeacher = () => {
+            const input = document.getElementById('new-teacher-name');
+            if(input.value.trim()) {
+                if(!siteData.teachers) siteData.teachers = [];
+                siteData.teachers.push(input.value.trim());
+                input.value = '';
+                saveToStorage();
+            }
+        };
+
+        window.deleteTeacher = (idx) => {
+            if(confirm("Hapus guru ini?")) {
+                siteData.teachers.splice(idx, 1);
+                saveToStorage();
+            }
+        };
+
+        window.handleFileUpload = (e, field) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (file.size > 2 * 1024 * 1024) {
+                alert("Ukuran file terlalu besar! Maksimal 2MB.");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const base64Image = ev.target.result;
+                siteData[field] = base64Image;
+                saveToStorage();
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.addGalleryImage = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (file.size > 1.5 * 1024 * 1024) {
+                alert("File galeri terlalu besar! Maksimal 1.5MB.");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                if(!siteData.gallery) siteData.gallery = [];
+                siteData.gallery.push(ev.target.result);
+                saveToStorage();
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.deleteGallery = (idx) => {
+            if(confirm("Hapus foto ini dari galeri?")) {
+                siteData.gallery.splice(idx, 1);
+                saveToStorage();
+            }
+        };
+
+        // 4. AUTHENTICATION & LOGOUT
+        window.processAuth = () => {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            if (u === ADMIN_USER && p === ADMIN_PASS) {
+                document.body.classList.add('logged-in');
+                document.getElementById('login-modal').classList.add('hidden');
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+                renderUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                alert("Email atau Password salah!");
+            }
+        };
+
+        window.handleLogout = () => { 
+            if(confirm("Keluar dari mode admin?")) { 
+                document.body.classList.remove('logged-in'); 
+                renderUI(); 
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        };
+
+        window.openLogin = () => document.getElementById('login-modal').classList.remove('hidden');
+        window.closeLogin = () => document.getElementById('login-modal').classList.add('hidden');
+
+        window.onload = initData;
+    </script>
+</body>
+</html>
